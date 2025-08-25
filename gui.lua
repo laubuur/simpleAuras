@@ -22,6 +22,8 @@ TestAura:SetFrameStrata("BACKGROUND")
 TestAura:SetFrameLevel(128)
 TestAura.texture = TestAura:CreateTexture(nil, "BACKGROUND")
 TestAura.texture:SetAllPoints(TestAura)
+TestAura.maintext = TestAura:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+TestAura.maintext:SetPoint("CENTER", TestAura, "CENTER", 0, 0)
 TestAura.durationtext = TestAura:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 TestAura.durationtext:SetFont("Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
 TestAura.durationtext:SetPoint("CENTER", TestAura, "CENTER", 0, 0)
@@ -36,6 +38,8 @@ TestAuraDual:SetFrameStrata("BACKGROUND")
 TestAuraDual:SetFrameLevel(128)
 TestAuraDual.texture = TestAuraDual:CreateTexture(nil, "BACKGROUND")
 TestAuraDual.texture:SetAllPoints(TestAuraDual)
+TestAuraDual.maintext = TestAuraDual:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+TestAuraDual.maintext:SetPoint("CENTER", TestAuraDual, "CENTER", 0, 0)
 TestAuraDual.durationtext = TestAuraDual:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 TestAuraDual.durationtext:SetFont("Fonts\\FRIZQT__.TTF", 12, "OUTLINE")
 TestAuraDual.durationtext:SetPoint("CENTER", TestAuraDual, "CENTER", 0, 0)
@@ -196,6 +200,8 @@ function sA:SaveAura(id)
   data.auracolor       = ed.auracolor
   data.autodetect      = ed.autoDetect.value
   data.texture         = ed.texturePath:GetText()
+  data.displayMode     = ed.displayModeButton.text:GetText()
+  data.displayText     = ed.displayText:GetText()
   data.scale           = tonumber(ed.scale:GetText())
   data.xpos            = tonumber(ed.x:GetText())
   data.ypos            = tonumber(ed.y:GetText())
@@ -213,6 +219,7 @@ function sA:SaveAura(id)
 
   ed.name:ClearFocus()
   ed.texturePath:ClearFocus()
+  ed.displayText:ClearFocus()
   ed.scale:ClearFocus()
   ed.x:ClearFocus()
   ed.y:ClearFocus()
@@ -233,7 +240,7 @@ function sA:AddAura(copyId)
   if copyId and simpleAuras.auras[copyId] then
     simpleAuras.auras[newId] = deepCopy(simpleAuras.auras[copyId])
   else
-    simpleAuras.auras[newId] = { name = "", texture = "Interface\\Icons\\INV_Misc_QuestionMark", inCombat = 1, outCombat = 1 }
+    simpleAuras.auras[newId] = deepCopy(sA.defaultAuraSettings)
   end
   if gui.editor and gui.editor:IsShown() then
     gui.editor:Hide()
@@ -295,9 +302,57 @@ function sA:EditAura(id)
     lineone:SetWidth(275)
     lineone:SetHeight(1)
 
+    -- Display Mode dropdown
+    ed.displayModeLabel = ed:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    ed.displayModeLabel:SetPoint("TOPLEFT", lineone, "BOTTOMLEFT", 0, -15)
+    ed.displayModeLabel:SetText("Display:")
+    ed.displayModeButton = CreateFrame("Button", nil, ed)
+    ed.displayModeButton:SetWidth(80)
+    ed.displayModeButton:SetHeight(20)
+    ed.displayModeButton:SetPoint("LEFT", ed.displayModeLabel, "RIGHT", 5, 0)
+    sA:SkinFrame(ed.displayModeButton, {0.2,0.2,0.2,1})
+    ed.displayModeButton.text = ed.displayModeButton:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    ed.displayModeButton.text:SetPoint("CENTER", ed.displayModeButton, "CENTER", 0, 0)
+    ed.displayModeButton:SetScript("OnEnter", function() ed.displayModeButton:SetBackdropColor(0.5,0.5,0.5,1) end)
+    ed.displayModeButton:SetScript("OnLeave", function() ed.displayModeButton:SetBackdropColor(0.2,0.2,0.2,1) end)
+    ed.displayModeButton:SetScript("OnClick", function(self)
+      if not ed.displayModeButton.menu then
+        local menu = CreateFrame("Frame", nil, ed)
+        menu:SetPoint("TOPLEFT", ed.displayModeButton, "BOTTOMLEFT", 0, -2)
+        menu:SetFrameStrata("DIALOG")
+        menu:SetFrameLevel(10)
+        menu:SetWidth(80)
+        menu:SetHeight(40)
+        sA:SkinFrame(menu, {0.15,0.15,0.15,1})
+        menu:Hide()
+        ed.displayModeButton.menu = menu
+        local function makeChoice(text, index)
+          local b = CreateFrame("Button", nil, menu)
+          b:SetWidth(80)
+          b:SetHeight(20)
+          b:SetPoint("TOPLEFT", menu, "TOPLEFT", 0, -((index - 1) * 20))
+          sA:SkinFrame(b, {0.2,0.2,0.2,1})
+          b.text = b:CreateFontString(nil, "OVERLAY", "GameFontWhite")
+          b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
+          b.text:SetText(text)
+          b:SetScript("OnEnter", function() b:SetBackdropColor(0.5,0.5,0.5,1) end)
+          b:SetScript("OnLeave", function() b:SetBackdropColor(0.2,0.2,0.2,1) end)
+          b:SetScript("OnClick", function()
+            ed.displayModeButton.text:SetText(text)
+            menu:Hide()
+            sA:SaveAura(id)
+          end)
+        end
+        makeChoice("Icon", 1)
+        makeChoice("Text", 2)
+      end
+      local menu = ed.displayModeButton.menu
+      if menu:IsVisible() then menu:Hide() else menu:Show() end
+    end)
+
     -- Texture label + color picker + autodetect
     ed.texLabel = ed:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    ed.texLabel:SetPoint("TOPLEFT", lineone, "BOTTOMLEFT", 0, -15)
+    ed.texLabel:SetPoint("TOPLEFT", ed.displayModeLabel, "BOTTOMLEFT", 0, -15)
     ed.texLabel:SetText("Icon/Texture:")
 
     ed.auracolorpicker = CreateFrame("Button", nil, ed)
@@ -332,6 +387,25 @@ function sA:EditAura(id)
     ed.autoLabel = ed:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     ed.autoLabel:SetPoint("LEFT", ed.autoDetect, "RIGHT", 5, 1)
     ed.autoLabel:SetText("Autodetect")
+
+    -- Custom Text input
+    ed.displayTextLabel = ed:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    ed.displayTextLabel:SetPoint("TOPLEFT", ed.displayModeLabel, "BOTTOMLEFT", 0, -15)
+    ed.displayTextLabel:SetText("Text:")
+    ed.displayText = CreateFrame("EditBox", nil, ed)
+    ed.displayText:SetPoint("LEFT", ed.displayTextLabel, "RIGHT", 5, 0)
+    ed.displayText:SetWidth(230)
+    ed.displayText:SetHeight(20)
+    ed.displayText:SetMultiLine(false)
+    ed.displayText:SetAutoFocus(false)
+    ed.displayText:SetFontObject(GameFontHighlightSmall)
+    ed.displayText:SetTextColor(1, 1, 1)
+    ed.displayText:SetMaxLetters(100)
+    ed.displayText:SetJustifyH("LEFT")
+    ed.displayText:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    ed.displayText:SetBackdropColor(0.1, 0.1, 0.1, 1)
+    ed.displayText:SetBackdropBorderColor(0, 0, 0, 1)
+    ed.displayText:SetScript("OnEnterPressed", function() sA:SaveAura(id) end)
 
     -- Texture input + browse
     ed.texturePath = CreateFrame("EditBox", nil, ed)
@@ -771,6 +845,9 @@ function sA:EditAura(id)
   ed.auracolorpicker = ed.auracolorpicker -- ensure exists
   ed.auracolorpicker.prev:SetTexture(unpack(ed.auracolor))
 
+  ed.displayModeButton.text:SetText(aura.displayMode or "Icon")
+  ed.displayText:SetText(aura.displayText or "")
+
   ed.autoDetect.value = aura.autodetect or 0
   if ed.autoDetect.value == 1 then ed.autoDetect.checked:Show() else ed.autoDetect.checked:Hide() end
 
@@ -804,24 +881,55 @@ function sA:EditAura(id)
   ed.dual.value = aura.dual or 0
   if ed.dual.value == 1 then ed.dual.checked:Show() else ed.dual.checked:Hide() end
 
+  -- Show/Hide controls based on display mode
+  if (aura.displayMode or "Icon") == "Text" then
+    ed.texLabel:Hide()
+    ed.auracolorpicker:Hide()
+    ed.autoDetect:Hide()
+    ed.autoLabel:Hide()
+    ed.texturePath:Hide()
+    ed.browseBtn:Hide()
+    ed.displayTextLabel:Show()
+    ed.displayText:Show()
+  else -- Icon mode
+    ed.texLabel:Show()
+    ed.auracolorpicker:Show()
+    ed.autoDetect:Show()
+    ed.autoLabel:Show()
+    ed.texturePath:Show()
+    ed.browseBtn:Show()
+    ed.displayTextLabel:Hide()
+    ed.displayText:Hide()
+  end
+
   -- Show Test aura(s)
   sA.TestAura:SetPoint("CENTER", UIParent, "CENTER", aura.xpos or 0, aura.ypos or 0)
   sA.TestAura:SetWidth(48*(aura.scale or 1))
   sA.TestAura:SetHeight(48*(aura.scale or 1))
   sA.TestAura.texture:SetTexture(aura.texture)
   sA.TestAura.texture:SetVertexColor(unpack(aura.auracolor or {1,1,1,1}))
+  if aura.displayMode == "Text" then
+    sA.TestAura.texture:Hide()
+    sA.TestAura.maintext:SetText(aura.displayText)
+    sA.TestAura.maintext:SetFont("Fonts\\FRIZQT__.TTF", (20*aura.scale), "OUTLINE")
+    sA.TestAura.maintext:SetTextColor(unpack(aura.auracolor or {1,1,1,1}))
+    sA.TestAura.maintext:Show()
+  else
+    sA.TestAura.texture:Show()
+    sA.TestAura.maintext:Hide()
+  end
   if aura.duration == 1 then sA.TestAura.durationtext:SetText("60") sA.TestAura.durationtext:SetFont("Fonts\\FRIZQT__.TTF", (20*aura.scale), "OUTLINE") else sA.TestAura.durationtext:SetText("") end
   if aura.stacks == 1 then sA.TestAura.stackstext:SetText("20") sA.TestAura.stackstext:SetFont("Fonts\\FRIZQT__.TTF", (14*aura.scale), "OUTLINE") else sA.TestAura.stackstext:SetText("") end
-	  
-	  local _, _, _, durationalpha = unpack(aura.auracolor or {1,1,1,1})
-	  local durationcolor = {1.0, 0.82, 0.0, durationalpha}
-	  local stackcolor = {1, 1, 1, durationalpha}
+      
+      local _, _, _, durationalpha = unpack(aura.auracolor or {1,1,1,1})
+      local durationcolor = {1.0, 0.82, 0.0, durationalpha}
+      local stackcolor = {1, 1, 1, durationalpha}
 
-	  sA.TestAura.durationtext:SetTextColor(unpack(durationcolor))
-	  sA.TestAura.stackstext:SetTextColor(unpack(stackcolor))
-	  sA.TestAuraDual.durationtext:SetTextColor(unpack(durationcolor))
-	  sA.TestAuraDual.stackstext:SetTextColor(unpack(stackcolor))
-	  
+      sA.TestAura.durationtext:SetTextColor(unpack(durationcolor))
+      sA.TestAura.stackstext:SetTextColor(unpack(stackcolor))
+      sA.TestAuraDual.durationtext:SetTextColor(unpack(durationcolor))
+      sA.TestAuraDual.stackstext:SetTextColor(unpack(stackcolor))
+      
   sA.TestAura:Show()
   
   if aura.dual == 1 and aura.type ~= "Cooldown" then
@@ -831,6 +939,16 @@ function sA:EditAura(id)
     sA.TestAuraDual.texture:SetTexture(aura.texture)
     sA.TestAuraDual.texture:SetTexCoord(1,0,0,1)
     sA.TestAuraDual.texture:SetVertexColor(unpack(aura.auracolor or {1,1,1,1}))
+    if aura.displayMode == "Text" then
+      sA.TestAuraDual.texture:Hide()
+      sA.TestAuraDual.maintext:SetText(aura.displayText)
+      sA.TestAuraDual.maintext:SetFont("Fonts\\FRIZQT__.TTF", (20*aura.scale), "OUTLINE")
+      sA.TestAuraDual.maintext:SetTextColor(unpack(aura.auracolor or {1,1,1,1}))
+      sA.TestAuraDual.maintext:Show()
+    else
+      sA.TestAuraDual.texture:Show()
+      sA.TestAuraDual.maintext:Hide()
+    end
     if aura.duration == 1 then sA.TestAuraDual.durationtext:SetText("60") sA.TestAuraDual.durationtext:SetFont("Fonts\\FRIZQT__.TTF", (20*aura.scale), "OUTLINE") else sA.TestAuraDual.durationtext:SetText("") end
     if aura.stacks == 1 then sA.TestAuraDual.stackstext:SetText("20") sA.TestAuraDual.stackstext:SetFont("Fonts\\FRIZQT__.TTF", (14*aura.scale), "OUTLINE") else sA.TestAuraDual.stackstext:SetText("") end
     sA.TestAuraDual:Show()

@@ -161,6 +161,12 @@ local function CreateAuraFrame(id)
   f.texture = f:CreateTexture(nil, "BACKGROUND")
   f.texture:SetAllPoints(f)
 
+  f.maintext = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.maintext:SetFont(FONT, 20, "OUTLINE")
+  f.maintext:SetPoint("CENTER", f, "CENTER", 0, 0)
+  f.maintext:SetJustifyH("CENTER")
+  f.maintext:SetJustifyV("MIDDLE")
+
   f.durationtext = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   f.durationtext:SetFont(FONT, 12, "OUTLINE")
   f.durationtext:SetPoint("CENTER", f, "CENTER", 0, 0)
@@ -175,6 +181,7 @@ end
 local function CreateDualFrame(id)
   local f = CreateAuraFrame(id)
   f.texture:SetTexCoord(1, 0, 0, 1)
+  f.maintext:SetPoint("CENTER", f, "CENTER", 0, 0)
   f.stackstext:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
   return f
 end
@@ -260,13 +267,23 @@ function sA:UpdateAuras()
         or  (aura.auracolor or {1, 1, 1, 1})
 
       local r, g, b, alpha = unpack(color)
-      if aura.type == "Cooldown" and currentDuration then
-        frame.texture:SetVertexColor(r * 0.5, g * 0.5, b * 0.5, alpha)
+      if (aura.displayMode or "Icon") == "Text" then
+        frame.texture:Hide()
+        frame.maintext:SetText(aura.displayText or "")
+        frame.maintext:SetFont(FONT, 20 * scale, "OUTLINE")
+        frame.maintext:SetTextColor(r, g, b, alpha)
+        frame.maintext:Show()
       else
-        frame.texture:SetVertexColor(r, g, b, alpha)
+        frame.maintext:Hide()
+        frame.texture:Show()
+        if aura.type == "Cooldown" and currentDuration then
+          frame.texture:SetVertexColor(r * 0.5, g * 0.5, b * 0.5, alpha)
+        else
+          frame.texture:SetVertexColor(r, g, b, alpha)
+        end
       end
 
-      local durationcolor = {1.0, 0.82, 0.0, alpha}
+      local durationcolor = {1, 1, 1, alpha}
       local stackcolor    = {1, 1, 1, alpha}
       if (sA.SuperWoW or aura.unit == "Player" or aura.type == "Cooldown") and (currentDuration and currentDuration <= (aura.lowdurationvalue or 5)) then
         durationcolor = {1, 0, 0, alpha}
@@ -282,12 +299,22 @@ function sA:UpdateAuras()
         dualframe:SetPoint("CENTER", UIParent, "CENTER", -(aura.xpos or 0), aura.ypos or 0)
         dualframe:SetFrameLevel(128 - id)
         dualframe:SetWidth(48 * scale)
-		dualframe:SetHeight(48 * scale)
+        dualframe:SetHeight(48 * scale)
         dualframe.texture:SetTexture(aura.texture)
-        if aura.type == "Cooldown" and currentDuration then
-          dualframe.texture:SetVertexColor(r * 0.5, g * 0.5, b * 0.5, alpha)
+        if (aura.displayMode or "Icon") == "Text" then
+            dualframe.texture:Hide()
+            dualframe.maintext:SetText(aura.displayText or "")
+            dualframe.maintext:SetFont(FONT, 20 * scale, "OUTLINE")
+            dualframe.maintext:SetTextColor(r, g, b, alpha)
+            dualframe.maintext:Show()
         else
-          dualframe.texture:SetVertexColor(r, g, b, alpha)
+            dualframe.maintext:Hide()
+            dualframe.texture:Show()
+            if aura.type == "Cooldown" and currentDuration then
+              dualframe.texture:SetVertexColor(r * 0.5, g * 0.5, b * 0.5, alpha)
+            else
+              dualframe.texture:SetVertexColor(r, g, b, alpha)
+            end
         end
         dualframe.durationtext:SetText((aura.duration == 1 and (sA.SuperWoW or aura.unit == "Player" or aura.type == "Cooldown")) and currentDurationtext or "")
         dualframe.stackstext:SetText((aura.stacks == 1) and currentStacks or "")
