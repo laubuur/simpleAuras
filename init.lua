@@ -24,6 +24,24 @@ end
 -- Track temporary casts for updating durations
 local ActiveCasts = {} -- ActiveCasts[targetGUID][spellID] = time of cast
 
+-- Default aura settings
+sA.defaultAuraSettings = {
+  name = "",
+  texture = "Interface\\Icons\\INV_Misc_QuestionMark",
+  inCombat = 1,
+  outCombat = 1,
+  displayMode = "Icon", -- "Icon" or "Text"
+  displayText = "My Text",
+  scale = 1,
+  xpos = 0,
+  ypos = 0,
+  auracolor = {1,1,1,1},
+  lowdurationcolor = {1,0,0,1},
+  lowdurationvalue = 5,
+  unit = "Player",
+  type = "Buff"
+}
+
 ---------------------------------------------------
 -- SavedVariables Initialization
 ---------------------------------------------------
@@ -177,11 +195,11 @@ SlashCmdList["sA"] = function(msg)
 	-- refresh command
 	if cmd == "refresh" then
 		local num = tonumber(val)
-		if num and num >= 1 and num <= 10 then
+		if num and num >= 1 and num <= 30 then
 			simpleAuras.refresh = num
 			sA:Msg("Refresh set to " .. num .. " times per second")
 		else
-			sA:Msg("Usage: /sa refresh X - Set refresh rate. (1 to 10 updates per second. Default: 5)")
+			sA:Msg("Usage: /sa refresh X - Set refresh rate. (1 to 20 updates per second. Default: 5)")
 			sA:Msg("Current refresh = " .. tostring(simpleAuras.refresh) .. " times per second")
 		end
 		return
